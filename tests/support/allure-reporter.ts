@@ -11,12 +11,13 @@ export default class Reporter extends AllureReporter {
     super.onBegin(suite);
   }
 
-  override onTestBegin(test: TestCase): void {
+  override onTestBegin(test: TestCase, result: TestResult): void {
     const annotations = test.annotations.filter(
       ({ description }) => description
     );
     super.onTestBegin(
-      Object.create(test, { annotations: { value: annotations } })
+      Object.create(test, { annotations: { value: annotations } }),
+      result
     );
   }
 
