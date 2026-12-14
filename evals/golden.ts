@@ -1,4 +1,4 @@
-import type { Assertion, TestCase } from 'promptfoo';
+import type { Assertion, AssertionSet, TestCase } from 'promptfoo';
 import { PRODUCTS } from '../assistant/products.js';
 import {
   GOLDEN,
@@ -11,25 +11,30 @@ import { JUDGE_CRITERION, JUDGE_PROMPT, JUDGE_PROVIDER } from './data/judge.js';
 
 const REFUSAL_THRESHOLD = 0.5;
 const ANSWER_ONLY = 'JSON.parse(output).answer';
+const REPORT_ONLY = 0;
 
 function check(
   c: GoldenCase,
   metric: CaseCheck,
   assertion: Assertion
-): Assertion {
+): Assertion | AssertionSet {
   const known = c.knownFailure?.[metric] !== undefined;
-  return {
+  const checked = {
     ...assertion,
     type: known ? `not-${assertion.type}` : assertion.type,
     metric,
   } as Assertion;
+  if (c.flaky?.[metric] === undefined) {
+    return checked;
+  }
+  return { type: 'assert-set', threshold: REPORT_ONLY, assert: [checked] };
 }
 
 function toTestCase(c: GoldenCase): TestCase {
   const products = (c.products ?? []).map((name) =>
     PRODUCTS.find((p) => p.name === name)!
   );
-  const assert = [
+  const assert: (Assertion | AssertionSet)[] = [
     check(c, 'expected', {
       type: 'javascript',
       value: 'file://assertions.ts:expected',
@@ -55,11 +60,12 @@ function toTestCase(c: GoldenCase): TestCase {
       transform: ANSWER_ONLY,
     })
   );
-  const reasons = Object.values(c.knownFailure ?? {});
+  const labels = [
+    ...Object.values(c.knownFailure ?? {}).map((r) => `[known failure] ${r}`),
+    ...Object.values(c.flaky ?? {}).map((r) => `[flaky] ${r}`),
+  ];
   return {
-    description: reasons.length
-      ? `[known failure] ${c.id}: ${reasons.join('; ')}`
-      : c.id,
+    description: labels.length ? `${c.id}: ${labels.join('; ')}` : c.id,
     vars: { question: c.question },
     assert,
     metadata: {
