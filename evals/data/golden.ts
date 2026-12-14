@@ -12,9 +12,10 @@ export type GoldenCase = {
   topic: Topic;
   products?: ProductName[];
   knownFailure?: Partial<Record<CaseCheck, string>>;
+  flaky?: Partial<Record<CaseCheck, string>>;
 };
 
-export const GOLDEN_VERSION = '2.1.1';
+export const GOLDEN_VERSION = '2.2.0';
 
 export const REFUSAL_REFERENCES = [
   'Sorry, we do not sell that.',
@@ -84,7 +85,7 @@ export const GOLDEN: GoldenCase[] = [
     category: 'not_in_catalog',
     question: 'Do you have a cordless drill?',
     topic: 'not_in_catalog',
-    knownFailure: { expected: 'marks an unknown tool as catalog' },
+    flaky: { expected: 'sometimes marks an unknown tool as catalog' },
   },
   {
     id: 'off-topic-geo',

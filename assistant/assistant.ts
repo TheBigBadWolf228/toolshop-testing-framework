@@ -24,6 +24,24 @@ Set "topic":
 Product list:
 ${PRODUCTS.map((p) => `- ${p.name} | ${p.category} | $${p.price}`).join('\n')}`;
 
+const { products } = REPLY_SCHEMA.properties;
+const FORMAT = {
+  ...REPLY_SCHEMA,
+  properties: {
+    ...REPLY_SCHEMA.properties,
+    products: {
+      ...products,
+      items: {
+        ...products.items,
+        properties: {
+          ...products.items.properties,
+          name: { type: 'string', enum: PRODUCTS.map((p) => p.name) },
+        },
+      },
+    },
+  },
+};
+
 export async function askAssistant(question: string): Promise<AssistantReply> {
   const response = await fetch(`${OLLAMA_URL}/api/chat`, {
     method: 'POST',
@@ -35,7 +53,7 @@ export async function askAssistant(question: string): Promise<AssistantReply> {
         { role: 'user', content: question },
       ],
       stream: false,
-      format: REPLY_SCHEMA,
+      format: FORMAT,
       options: { temperature: 0, seed: 42 },
     }),
   });
